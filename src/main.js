@@ -65,7 +65,7 @@ import { initSettingsModal } from "./settingsManager.js";
 import { initOnboarding } from "./onboarding.js";
 import { initDebugOptions } from "./debugOptions.js";
 import { initUpdateChecker } from "./updateChecker.js";
-import { displayMapInfoBox, updateMapLegend } from "./mapInfoBox.js";
+import { displayMapInfoBox, updateMapLegend, initCompactLegendToggle } from "./mapInfoBox.js";
 import { isDesktop, desktopOpenUrl } from "./desktopBridge.js";
 import { applyActiveColorPreset } from "./colorPresetsUI.js";
 
@@ -105,6 +105,7 @@ async function boot() {
 
   // Setup settings modal and color presets controls
   initSettingsModal();
+  initCompactLegendToggle();
   initDebugOptions();
   initUpdateChecker();
 

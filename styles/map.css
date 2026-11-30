@@ -312,14 +312,14 @@
 
 .map-info-box {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 8px;
+  left: 8px;
   z-index: 30;
   background: rgb(12, 17, 25);
   border: 1px solid var(--border-hi);
   border-radius: 6px;
   max-width: 320px;
-  max-height: calc(100% - 24px);
+  max-height: calc(100% - 16px);
   display: flex;
   flex-direction: column;
   transition: opacity 0.2s ease;

@@ -2,12 +2,12 @@
 
 #map-widgets {
   position: absolute;
-  bottom: 14px;
-  right: 14px;
+  bottom: 8px;
+  right: 8px;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   pointer-events: none;
   align-items: flex-end;
 }
@@ -21,7 +21,7 @@
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
   pointer-events: none;
 }
@@ -37,7 +37,7 @@
 #lpgm-legend {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 #intensity-legend.hidden,
@@ -47,7 +47,7 @@
 
 .legend-items {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .legend-item {
@@ -69,6 +69,22 @@
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-dim);
+}
+
+/* Compact legend: keep only the intensity icons. */
+#map-legend.compact-legend {
+  padding: 4px 6px;
+  gap: 0;
+}
+
+#map-legend.compact-legend .legend-title,
+#map-legend.compact-legend .legend-divider,
+#map-legend.compact-legend .epicenter-legend {
+  display: none;
+}
+
+#map-legend.compact-legend .legend-items {
+  gap: 4px;
 }
 
 .legend-divider {

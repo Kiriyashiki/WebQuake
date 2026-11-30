@@ -21,6 +21,36 @@ import {
 import { getCityAreasState } from "./sidebarUI.js";
 import { getIxac41MeshForReport } from "./ixac41/store.js";
 
+const COMPACT_LEGEND_STORAGE_KEY = "compact-legend-enabled";
+
+/**
+ * Applies the compact legend preference to the map legend container.
+ * @param {boolean} enabled
+ */
+function _applyCompactLegend(enabled) {
+  const legend = document.getElementById("map-legend");
+  if (!legend) return;
+  legend.classList.toggle("compact-legend", enabled);
+}
+
+/**
+ * Initializes the compact legend setting from localStorage.
+ */
+export function initCompactLegendToggle() {
+  const toggle = document.getElementById("compact-legend-toggle");
+  if (!toggle) return;
+
+  const enabled = localStorage.getItem(COMPACT_LEGEND_STORAGE_KEY) === "true";
+  toggle.checked = enabled;
+  _applyCompactLegend(enabled);
+
+  toggle.addEventListener("change", () => {
+    const nextEnabled = toggle.checked;
+    localStorage.setItem(COMPACT_LEGEND_STORAGE_KEY, nextEnabled ? "true" : "false");
+    _applyCompactLegend(nextEnabled);
+  });
+}
+
 /**
  * Checks if a report contains station-level observation data.
  */

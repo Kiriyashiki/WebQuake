@@ -285,6 +285,9 @@ export function renderCurrentEew() {
               <span class="eq-mag-label">M</span>
               ${isPlum || isLevelMethod ? "--" : msg.Magnitude || "--"}
             </div>
+            <div class="eq-depth">
+              ${isPlum || isLevelMethod ? "--" : formatEewDepth(msg.Hypocenter?.Depth)}
+            </div>
             <div class="eq-time">${formatTimeJSTWithSeconds(new Date(msg.OriginDateTime).getTime())}</div>
           </div>
         </div>
