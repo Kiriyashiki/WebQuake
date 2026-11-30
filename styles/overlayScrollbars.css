@@ -1,0 +1,53 @@
+/* ── Overlay scrollbars for Chromium/Electron ───────────────────── */
+
+html.overlay-scrollbars .overlay-scroll-target {
+  scrollbar-width: none;
+}
+
+html.overlay-scrollbars .overlay-scroll-target::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.overlay-scrollbar-track {
+  position: absolute;
+  z-index: 30;
+  display: none;
+  width: 6px;
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.overlay-scrollbar-track.visible {
+  display: block;
+}
+
+.overlay-scrollbar-parent:has(.overlay-scroll-target:hover) .overlay-scrollbar-track.visible,
+.overlay-scrollbar-track:hover,
+.overlay-scrollbar-track:has(.overlay-scrollbar-thumb.dragging) {
+  opacity: 1;
+}
+
+.overlay-scrollbar-thumb {
+  width: 100%;
+  min-height: 24px;
+  border-radius: 3px;
+  background: var(--border-hi);
+  pointer-events: none;
+  touch-action: none;
+  cursor: default;
+  transition: background-color 0.15s ease;
+}
+
+.overlay-scrollbar-parent:has(.overlay-scroll-target:hover) .overlay-scrollbar-track.visible .overlay-scrollbar-thumb,
+.overlay-scrollbar-track:hover .overlay-scrollbar-thumb,
+.overlay-scrollbar-thumb.dragging {
+  pointer-events: auto;
+}
+
+.overlay-scrollbar-thumb:hover,
+.overlay-scrollbar-thumb.dragging {
+  background: var(--text-muted);
+}

@@ -63,6 +63,7 @@ import { initHistoryController } from "./historyController.js";
 import { loadIxac41Archive } from "./ixac41/archive.js";
 import { initSettingsModal } from "./settingsManager.js";
 import { initOnboarding } from "./onboarding.js";
+import { initOverlayScrollbars } from "./overlayScrollbars.js";
 import { initDebugOptions } from "./debugOptions.js";
 import { initUpdateChecker } from "./updateChecker.js";
 import { displayMapInfoBox, updateMapLegend, initCompactLegendToggle } from "./mapInfoBox.js";
@@ -102,6 +103,9 @@ async function boot() {
 
   // Apply saved color preset to INTENSITY_CONFIG / LPGM_CONFIG and update legend
   applyActiveColorPreset();
+
+  // Use overlay scrollbars in Chromium/Electron so they do not reserve layout space
+  initOverlayScrollbars();
 
   // Setup settings modal and color presets controls
   initSettingsModal();

@@ -9,7 +9,6 @@ test/package.json
 test/pnpm-lock.yaml
 test/testfeed.*
 test/samples/wolfx/
-pnpm-workspace.yaml
 extra/shakemap.geojson
 extra/slab-isolines.geojson
 extra/stations.csv
