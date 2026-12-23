@@ -1,4 +1,156 @@
+use serde_json::Value;
+use std::collections::HashMap;
 use std::fs;
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+
+#[derive(Default)]
+struct WidgetStore {
+  settings: Mutex<HashMap<String, Value>>,
+  latest_report: Mutex<Option<Value>>,
+}
+
+fn widget_label(kind: &str) -> Result<String, String> {
+  if kind.is_empty()
+    || !kind
+      .chars()
+      .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+  {
+    return Err("Invalid widget kind.".into());
+  }
+  Ok(format!("widget-{}", kind))
+}
+
+#[tauri::command]
+fn open_widget(
+  app: AppHandle,
+  store: State<'_, WidgetStore>,
+  kind: String,
+  title: String,
+  width: f64,
+  height: f64,
+  settings: Option<Value>,
+) -> Result<bool, String> {
+  let label = widget_label(&kind)?;
+
+  let settings_for_update = if let Some(settings) = settings {
+    let mut map = store.settings.lock().map_err(|err| err.to_string())?;
+    map.insert(kind.clone(), settings.clone());
+    Some(settings)
+  } else {
+    None
+  };
+
+  if let Some(window) = app.get_webview_window(&label) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+    if let Some(settings) = settings_for_update {
+      let _ = app.emit_to(
+        &label,
+        "widget-update",
+        serde_json::json!({ "type": "settings", "settings": settings }),
+      );
+    }
+    return Ok(true);
+  }
+
+  let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("widget.html".into()))
+    .title(if title.is_empty() {
+      "KyoQuake Widget".to_string()
+    } else {
+      title
+    })
+    .inner_size(width, height)
+    .resizable(false)
+    .maximizable(false)
+    .build()
+    .map_err(|err| err.to_string())?;
+
+  let app_handle = app.clone();
+  let closed_kind = kind.clone();
+  window.on_window_event(move |event| {
+    if let tauri::WindowEvent::Destroyed = event {
+      let _ = app_handle.emit_to("main", "widget-closed", closed_kind.clone());
+    }
+  });
+
+  let _ = window.set_focus();
+  Ok(true)
+}
+
+#[tauri::command]
+fn close_widget(app: AppHandle, kind: String) -> Result<(), String> {
+  let label = widget_label(&kind)?;
+  if let Some(window) = app.get_webview_window(&label) {
+    window.close().map_err(|err| err.to_string())?;
+  }
+  Ok(())
+}
+
+#[tauri::command]
+fn widget_is_open(app: AppHandle, kind: String) -> Result<bool, String> {
+  let label = widget_label(&kind)?;
+  Ok(app.get_webview_window(&label).is_some())
+}
+
+#[tauri::command]
+fn widget_get_state(store: State<'_, WidgetStore>, kind: String) -> Result<Value, String> {
+  let _ = widget_label(&kind)?;
+  let settings = store
+    .settings
+    .lock()
+    .map_err(|err| err.to_string())?
+    .get(&kind)
+    .cloned();
+  let latest_report = store
+    .latest_report
+    .lock()
+    .map_err(|err| err.to_string())?
+    .clone();
+  Ok(serde_json::json!({
+    "settings": settings,
+    "latestReport": latest_report,
+  }))
+}
+
+#[tauri::command]
+fn update_widget_settings(
+  app: AppHandle,
+  store: State<'_, WidgetStore>,
+  kind: String,
+  settings: Value,
+) -> Result<bool, String> {
+  let label = widget_label(&kind)?;
+  {
+    let mut map = store.settings.lock().map_err(|err| err.to_string())?;
+    map.insert(kind, settings.clone());
+  }
+  let _ = app.emit_to(
+    label,
+    "widget-update",
+    serde_json::json!({ "type": "settings", "settings": settings }),
+  );
+  Ok(true)
+}
+
+#[tauri::command]
+fn update_widget_latest_report(
+  app: AppHandle,
+  store: State<'_, WidgetStore>,
+  report: Option<Value>,
+) -> Result<bool, String> {
+  {
+    let mut latest = store.latest_report.lock().map_err(|err| err.to_string())?;
+    *latest = report.clone();
+  }
+  let _ = app.emit_to(
+    "widget-latest-report",
+    "widget-update",
+    serde_json::json!({ "type": "latestReport", "report": report }),
+  );
+  Ok(true)
+}
 
 /// Directory shared by the rotating session logs and the debug log.
 fn get_log_dir() -> std::path::PathBuf {
@@ -151,6 +303,7 @@ pub fn run() {
   }));
 
   tauri::Builder::default()
+    .manage(WidgetStore::default())
     .plugin(
       tauri_plugin_log::Builder::new()
         .max_file_size(1_000_000)
@@ -175,8 +328,21 @@ pub fn run() {
       clear_debug_log,
       list_audio_files,
       read_audio_file,
-      get_audio_dir_path
+      get_audio_dir_path,
+      open_widget,
+      close_widget,
+      widget_is_open,
+      widget_get_state,
+      update_widget_settings,
+      update_widget_latest_report
     ])
+    .on_window_event(|window, event| {
+      if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+        if let Some(widget) = window.app_handle().get_webview_window("widget-latest-report") {
+          let _ = widget.close();
+        }
+      }
+    })
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }

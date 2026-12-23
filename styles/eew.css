@@ -33,9 +33,13 @@
 .eew-list-item {
   background: var(--bg-panel2);
   border-radius: 5px;
-  padding: 8px 10px;
+  padding: 2px 14px;
   cursor: pointer;
   transition: background 0.15s;
+}
+
+.eew-list-item .eq-left {
+  gap: 2px;
 }
 
 .eew-list-item:hover {

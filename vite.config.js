@@ -34,7 +34,9 @@ export default defineConfig(({ mode }) => {
     main: resolve(root, "index.html")
   };
 
-  if (!isDesktopBuild) {
+  if (isDesktopBuild) {
+    input.widget = resolve(root, "widget.html");
+  } else {
     input.about = resolve(root, "about.html");
     input.gmpeTest = resolve(root, "gmpe-test.html");
   }

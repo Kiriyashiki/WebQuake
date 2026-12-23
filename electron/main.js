@@ -115,6 +115,93 @@ if (process.platform === "linux") {
 
 let mainWindow = null;
 let viteServer = null;
+const widgetWindows = new Map();
+const widgetSettings = new Map();
+let widgetLatestReport = null;
+
+function getWidgetWindowUrl(kind) {
+  const query = `?widget=${encodeURIComponent(kind)}`;
+  return isDev
+    ? `http://localhost:5173/widget.html${query}`
+    : `app://localhost/widget.html${query}`;
+}
+
+function broadcastWidgetUpdate(kind, payload) {
+  const win = widgetWindows.get(kind);
+  if (win && !win.isDestroyed()) {
+    win.webContents.send("widget:update", payload);
+  }
+}
+
+function closeAllWidgetWindows() {
+  for (const win of widgetWindows.values()) {
+    if (!win.isDestroyed()) win.destroy();
+  }
+  widgetWindows.clear();
+}
+
+function openWidgetWindow(kind, options = {}, settings = null) {
+  if (typeof kind !== "string" || !/^[a-z0-9-]+$/.test(kind)) {
+    throw new Error("Invalid widget kind.");
+  }
+
+  if (settings && typeof settings === "object") {
+    widgetSettings.set(kind, settings);
+  }
+
+  const existing = widgetWindows.get(kind);
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore();
+    existing.show();
+    existing.focus();
+    if (settings && typeof settings === "object") {
+      existing.webContents.send("widget:update", { type: "settings", settings });
+    }
+    return true;
+  }
+
+  const width = Number(options.width) || 337;
+  const height = Number(options.height) || 89;
+  const title = typeof options.title === "string" && options.title ? options.title : "KyoQuake Widget";
+
+  const win = new BrowserWindow({
+    title,
+    width,
+    height,
+    useContentSize: true,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    autoHideMenuBar: true,
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, "preload.cjs"),
+      webSecurity: true,
+    },
+  });
+
+  win.setMenuBarVisibility(false);
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+
+  widgetWindows.set(kind, win);
+
+  win.on("closed", () => {
+    if (widgetWindows.get(kind) === win) {
+      widgetWindows.delete(kind);
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("widget:closed", kind);
+    }
+  });
+
+  win.loadURL(getWidgetWindowUrl(kind)).catch((err) => {
+    console.error(`[Electron] Failed to load widget ${kind}:`, err);
+  });
+
+  return true;
+}
 
 // Enforce single instance lock
 const gotTheLock = app.requestSingleInstanceLock();
@@ -239,6 +326,7 @@ async function createWindow() {
 
   mainWindow.on("closed", () => {
     mainWindow = null;
+    closeAllWidgetWindows();
   });
 }
 
@@ -332,6 +420,39 @@ app.whenReady().then(() => {
     }
   });
 
+  // IPC: Widget windows
+  ipcMain.handle("widget:open", (event, kind, options = {}, settings = null) =>
+    openWidgetWindow(kind, options, settings),
+  );
+
+  ipcMain.handle("widget:close", (event, kind) => {
+    const win = widgetWindows.get(kind);
+    if (win && !win.isDestroyed()) win.close();
+    return true;
+  });
+
+  ipcMain.handle("widget:isOpen", (event, kind) => {
+    const win = widgetWindows.get(kind);
+    return Boolean(win && !win.isDestroyed());
+  });
+
+  ipcMain.handle("widget:getState", (event, kind) => ({
+    settings: widgetSettings.get(kind) || null,
+    latestReport: widgetLatestReport,
+  }));
+
+  ipcMain.handle("widget:updateSettings", (event, kind, settings) => {
+    widgetSettings.set(kind, settings);
+    broadcastWidgetUpdate(kind, { type: "settings", settings });
+    return true;
+  });
+
+  ipcMain.handle("widget:updateLatestReport", (event, report) => {
+    widgetLatestReport = report ?? null;
+    broadcastWidgetUpdate("latest-report", { type: "latestReport", report: widgetLatestReport });
+    return true;
+  });
+
   // Block web analytics tracking requests inside desktop app to avoid CORS errors
   session.defaultSession.webRequest.onBeforeRequest(
     { urls: ["*://stats.hainaut.xyz/*"] },
@@ -373,6 +494,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", async () => {
+  closeAllWidgetWindows();
   if (viteServer) {
     await viteServer.close();
     viteServer = null;

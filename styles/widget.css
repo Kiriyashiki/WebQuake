@@ -1,0 +1,42 @@
+@import url("./fonts.css");
+@import url("./variables.css");
+@import url("./reset.css");
+@import url("./sidebar.css");
+@import url("./intensity.css");
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--widget-bg, #000000);
+  cursor: default;
+}
+
+#widget-root {
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  display: flex;
+  overflow: hidden;
+  background: var(--widget-bg, #000000);
+}
+
+.widget-eq-item {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: var(--bg-panel);
+  cursor: default;
+  transition: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.widget-eq-item:hover {
+  background: var(--bg-panel);
+}
+
+.widget-eq-item.placeholder {
+  align-items: center;
+  justify-content: center;
+}

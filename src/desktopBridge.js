@@ -203,3 +203,130 @@ export async function desktopOpenUrl(url) {
 
   window.open(url, "_blank");
 }
+
+function tauriListen(event, handler) {
+  const internals = typeof window !== "undefined" ? window.__TAURI_INTERNALS__ : null;
+  if (!internals?.invoke || !internals?.transformCallback) return Promise.resolve();
+
+  return internals
+    .invoke("plugin:event|listen", {
+      event,
+      target: { kind: "Any" },
+      handler: internals.transformCallback((eventData) => handler(eventData.payload)),
+    })
+    .then(() => undefined);
+}
+
+export function getCurrentWidgetKind() {
+  if (checkIsTauri()) {
+    const label = window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label || "";
+    if (label.startsWith("widget-")) {
+      return label.slice("widget-".length);
+    }
+    return null;
+  }
+
+  if (checkIsElectron()) {
+    return new URLSearchParams(window.location.search).get("widget");
+  }
+
+  return null;
+}
+
+export async function desktopWidgetOpen(kind, options = {}, settings = null) {
+  if (checkIsTauri() && window.__TAURI_INTERNALS__?.invoke) {
+    return window.__TAURI_INTERNALS__.invoke("open_widget", {
+      kind,
+      title: options.title || "",
+      width: options.width || 337,
+      height: options.height || 89,
+      settings,
+    });
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetOpen) {
+    return window.__ELECTRON_API__.widgetOpen(kind, options, settings);
+  }
+
+  return false;
+}
+
+export async function desktopWidgetClose(kind) {
+  if (checkIsTauri() && window.__TAURI_INTERNALS__?.invoke) {
+    return window.__TAURI_INTERNALS__.invoke("close_widget", { kind });
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetClose) {
+    return window.__ELECTRON_API__.widgetClose(kind);
+  }
+
+  return false;
+}
+
+export async function desktopWidgetIsOpen(kind) {
+  if (checkIsTauri() && window.__TAURI_INTERNALS__?.invoke) {
+    return window.__TAURI_INTERNALS__.invoke("widget_is_open", { kind });
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetIsOpen) {
+    return window.__ELECTRON_API__.widgetIsOpen(kind);
+  }
+
+  return false;
+}
+
+export async function desktopWidgetGetState(kind) {
+  if (checkIsTauri() && window.__TAURI_INTERNALS__?.invoke) {
+    return window.__TAURI_INTERNALS__.invoke("widget_get_state", { kind });
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetGetState) {
+    return window.__ELECTRON_API__.widgetGetState(kind);
+  }
+
+  return { settings: null, latestReport: null };
+}
+
+export async function desktopWidgetUpdateSettings(kind, settings) {
+  if (checkIsTauri() && window.__TAURI_INTERNALS__?.invoke) {
+    return window.__TAURI_INTERNALS__.invoke("update_widget_settings", { kind, settings });
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetUpdateSettings) {
+    return window.__ELECTRON_API__.widgetUpdateSettings(kind, settings);
+  }
+}
+
+export async function desktopWidgetUpdateLatestReport(report) {
+  if (checkIsTauri() && window.__TAURI_INTERNALS__?.invoke) {
+    return window.__TAURI_INTERNALS__.invoke("update_widget_latest_report", { report });
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetUpdateLatestReport) {
+    return window.__ELECTRON_API__.widgetUpdateLatestReport(report);
+  }
+}
+
+export async function desktopWidgetOnUpdate(handler) {
+  if (checkIsTauri()) {
+    return tauriListen("widget-update", handler);
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetOnUpdate) {
+    window.__ELECTRON_API__.widgetOnUpdate(handler);
+  }
+
+  return undefined;
+}
+
+export async function desktopWidgetOnClosed(handler) {
+  if (checkIsTauri()) {
+    return tauriListen("widget-closed", handler);
+  }
+
+  if (checkIsElectron() && window.__ELECTRON_API__?.widgetOnClosed) {
+    window.__ELECTRON_API__.widgetOnClosed(handler);
+  }
+
+  return undefined;
+}

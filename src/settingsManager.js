@@ -1,6 +1,7 @@
 import { initColorPresetsUI } from "./colorPresetsUI.js";
 import { initAudioSettings } from "./audioSettings.js";
 import { initExternalSettings } from "./externalSettings.js";
+import { initWidgetsUI } from "./widgets.js";
 
 /**
  * Initializes the Settings & Credits modal popup event handlers.
@@ -36,4 +37,7 @@ export function initSettingsModal() {
 
   // Initialize external services settings popup
   initExternalSettings();
+
+  // Initialize widget settings category
+  initWidgetsUI();
 }

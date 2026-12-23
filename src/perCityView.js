@@ -392,6 +392,7 @@ export function createCityEventItem({ event, areaCodes, onSelect }) {
   const originMs = event.time ? Date.parse(event.time) : null;
   const timeStr = originMs && !Number.isNaN(originMs) ? formatTimeJST(originMs) : "----/--/-- --:--";
   const magStr = typeof event.magnitude === "number" ? event.magnitude.toFixed(1) : "--";
+  const depth = typeof event.depth === "number" ? event.depth : "--";
 
   const intensityHtml = getIntensityBadgeHtml(hasIntensity ? maxShindo : "0", {
     title: hasIntensity ? `Intensity: ${maxShindo}` : undefined,
@@ -412,6 +413,7 @@ export function createCityEventItem({ event, areaCodes, onSelect }) {
             <span class="eq-mag-label">M</span>
             ${magStr}
           </div>
+          <div class="eq-depth">${depth} <span class="eq-mag-label">km</span></div>
           <div class="eq-time">${timeStr}</div>
         </div>
       </div>

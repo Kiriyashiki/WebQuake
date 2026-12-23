@@ -11,6 +11,34 @@ import { getIntensityBadgeHtml, renderIntensityBadge } from "./intensityBadge.js
  * Maintained as a reference to manage list updates.
  */
 let _currentReports = [];
+let _lastLatestReportSignature = "";
+
+function _serializeLatestReport(report) {
+  if (!report) return null;
+  return {
+    eventId: report.eventId ?? null,
+    originTime: report.originTime ?? null,
+    magnitude: typeof report.magnitude === "number" ? report.magnitude : null,
+    maxIntensity: report.maxIntensity ?? null,
+    hypocenterJa: report.hypocenterJa ?? "",
+    hypocenterEn: report.hypocenterEn ?? "",
+    depth: typeof report.depth === "number" ? report.depth : null,
+  };
+}
+
+export function getLatestReportPayload() {
+  return _serializeLatestReport(_currentReports[0] || null);
+}
+
+function _notifyLatestReportChanged() {
+  const payload = getLatestReportPayload();
+  const signature = payload ? JSON.stringify(payload) : "";
+  if (signature === _lastLatestReportSignature) return;
+  _lastLatestReportSignature = signature;
+  document.dispatchEvent(
+    new CustomEvent("latest-report-changed", { detail: { report: payload } }),
+  );
+}
 
 /**
  * Initializes sidebar with earthquake reports.
@@ -41,6 +69,8 @@ export function initSidebar(reports, onReportSelect) {
     const item = createReportItem(report, onReportSelect);
     eqList.appendChild(item);
   }
+
+  _notifyLatestReportChanged();
 }
 
 /**
@@ -82,9 +112,10 @@ export function showSidebarMessage(message) {
  * Creates a DOM element for a single earthquake report.
  * Displays: intensity (image + colored border), magnitude, hypocenter name, time
  */
-export function createReportItem(report, onReportSelect, customClickHandler) {
+export function createReportItem(report, onReportSelect, customClickHandler, options = {}) {
+  const { interactive = true } = options;
   const item = document.createElement("li");
-  item.className = "eq-item";
+  item.className = interactive ? "eq-item" : "eq-item widget-eq-item";
   item.dataset.eventId = report.eventId;
 
   const hasIntensity = !!(report.maxIntensity && INTENSITY_CONFIG[report.maxIntensity] && report.maxIntensity !== "0");
@@ -95,7 +126,7 @@ export function createReportItem(report, onReportSelect, customClickHandler) {
   const timeStr = report.originTime ? formatTimeJST(report.originTime * 1000) : "----/--/-- --:--";
 
   const intensityHtml = getIntensityBadgeHtml(hasIntensity ? report.maxIntensity : "0", {
-    title: hasIntensity ? `Intensity: ${report.maxIntensity}` : undefined,
+    title: interactive ? (hasIntensity ? `Intensity: ${report.maxIntensity}` : undefined) : "",
   });
 
   // Build HTML
@@ -103,7 +134,7 @@ export function createReportItem(report, onReportSelect, customClickHandler) {
     <div class="eq-content">
       <div class="eq-left">
         <div class="eq-location-ja">${report.hypocenterJa}</div>
-        <div class="eq-location-en" title="${report.hypocenterEn}">${report.hypocenterEn}</div>
+        <div class="eq-location-en"${interactive ? ` title="${report.hypocenterEn}"` : ""}>${report.hypocenterEn}</div>
         <div class="eq-footer">
           <div class="eq-mag">
             <span class="eq-mag-label">M</span>
@@ -124,20 +155,26 @@ export function createReportItem(report, onReportSelect, customClickHandler) {
   item.style.borderWidth = "2px";
 
   // Add click handler
-  if (customClickHandler) {
-    item.addEventListener("click", (e) => customClickHandler(item, e));
-  } else if (onReportSelect) {
-    item.addEventListener("click", () => {
-      // Update active state
-      document.querySelectorAll(".eq-item").forEach((el) => el.classList.remove("active"));
-      item.classList.add("active");
+  if (interactive) {
+    if (customClickHandler) {
+      item.addEventListener("click", (e) => customClickHandler(item, e));
+    } else if (onReportSelect) {
+      item.addEventListener("click", () => {
+        // Update active state
+        document.querySelectorAll(".eq-item").forEach((el) => el.classList.remove("active"));
+        item.classList.add("active");
 
-      // Call callback
-      onReportSelect(report);
-    });
+        // Call callback
+        onReportSelect(report);
+      });
+    }
   }
 
   return item;
+}
+
+export function createStaticReportItem(report) {
+  return createReportItem(report, null, null, { interactive: false });
 }
 
 export function syncLiveModeToggleVisuals() {
@@ -299,6 +336,7 @@ export function addReportToSidebar(report, onReportSelect) {
   _currentReports.sort((a, b) => (b.originTime || 0) - (a.originTime || 0));
 
   _pruneReports();
+  _notifyLatestReportChanged();
 
   return true;
 }
@@ -359,6 +397,7 @@ export function updateReportInSidebar(updatedReport, onReportSelect) {
   }
 
   _pruneReports();
+  _notifyLatestReportChanged();
 
   return true;
 }
@@ -664,6 +703,8 @@ function _pruneReports() {
     document.dispatchEvent(new CustomEvent('reports-pruned', {
       detail: { removedIds: toRemoveIds }
     }));
+
+    _notifyLatestReportChanged();
   }
 }
 

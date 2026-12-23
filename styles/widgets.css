@@ -1,0 +1,71 @@
+.widgets-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.widget-setting-item {
+  padding: 8px 10px;
+  background: rgba(15, 21, 32, 0.5);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.widget-setting-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.widget-setting-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.widget-setting-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.widget-setting-desc {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.widget-toggle-btn {
+  flex: 0 0 auto;
+  min-width: 58px;
+  margin-top: 0;
+}
+
+.widget-toggle-btn.is-open {
+  border-color: rgba(232, 76, 61, 0.5);
+  color: var(--accent);
+}
+
+.widget-setting-options {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.widget-color-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.widget-color-hex {
+  flex: 1;
+  max-width: 110px;
+}
+
+.widget-color-hex.invalid {
+  border-color: #e74c3c;
+}

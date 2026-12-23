@@ -31,6 +31,7 @@ It has the same features as the web app, with some added features that cannot wo
 - Smarter live feed polling logic to reduce bandwidth use
 - Better handling of the AXIS connection, with automatic token renewal
 - Integration with EEW Client by DMDATA.JP's external services
+- Widgets: popup windows
 
 ## Dev
 

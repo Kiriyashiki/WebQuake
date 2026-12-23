@@ -273,7 +273,7 @@ export function renderCurrentEew() {
   const container = document.getElementById("eew-list-container");
   let listHtml = `
     <div class="eew-list-item" style="border-top: 4px solid ${labelColor};">
-      <div class="eew-list-header" style="color: ${labelColor}; font-weight: bold; font-size: 12px; margin-bottom: 4px;">
+      <div class="eew-list-header" style="color: ${labelColor}; font-weight: bold; font-size: 12px;">
          ${eews.length > 1 ? `[${eewState.carouselIndex + 1}/${eews.length}] ` : ""}${labelText}
       </div>
       <div class="eq-content">
